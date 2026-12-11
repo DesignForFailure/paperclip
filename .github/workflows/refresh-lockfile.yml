@@ -15,6 +15,9 @@ concurrency:
 
 jobs:
   refresh:
+    # This job opens and bot-merges lockfile PRs with upstream's lockfile bot
+    # app. Forks do not have that app or its key, so skip the job there.
+    if: github.repository == 'paperclipai/paperclip'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Holds the lockfile bot key. Restrict this environment to master so no

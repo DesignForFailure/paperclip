@@ -100,14 +100,22 @@ describePostgres("live-events socket: keys against a real database", () => {
     return { client, outcome, closed };
   }
 
-  it("refuses an own-issues key, by header or query, and a key whose scope it cannot read; takes a standard key", async () => {
+  it("refuses every narrowed key (own_issues, task_bridge, skill_test), by header or query, and a key whose scope it cannot read; takes a standard key", async () => {
     const { companyId, agentKey } = await seed();
     const standard = await agentKey(null);
     const ownIssues = await agentKey({ kind: "own_issues", deniedLabelPrefixes: ["skill:"] });
     const unreadable = await agentKey({ kind: "own_issues", deniedLabelPrefixes: ["skill:"], allowedProjectIds: [] });
+    const taskBridge = await agentKey({ kind: "task_bridge", projectId: randomUUID() });
+    const skillTest = await agentKey({ kind: "skill_test", issueId: randomUUID() });
+    const explicitStandard = await agentKey({ kind: "standard" });
     const port = await listen();
 
     expect(await connect(port, companyId, { header: standard.token }).outcome).toBe("open");
+    expect(await connect(port, companyId, { header: explicitStandard.token }).outcome).toBe("open");
+    expect(await connect(port, companyId, { header: taskBridge.token }).outcome).toBe(403);
+    expect(await connect(port, companyId, { query: taskBridge.token }).outcome).toBe(403);
+    expect(await connect(port, companyId, { header: skillTest.token }).outcome).toBe(403);
+    expect(await connect(port, companyId, { query: skillTest.token }).outcome).toBe(403);
     expect(await connect(port, companyId, { header: ownIssues.token }).outcome).toBe(403);
     expect(await connect(port, companyId, { query: ownIssues.token }).outcome).toBe(403);
     expect(await connect(port, companyId, { header: unreadable.token }).outcome).toBe(403);

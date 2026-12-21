@@ -236,11 +236,11 @@ async function authorizeUpgrade(
   if (!key || key.companyId !== companyId) {
     return null;
   }
-  // The socket sends every event of the company, other agents' run logs among them, and cannot narrow that: an
-  // own-issues key (the fork's, for the commands an agent runs on its own) reaches only its agent's own issues, so it
-  // is refused here, as is a key whose scope this build cannot read.
+  // The socket sends every event of the company, other agents' run logs among them, and cannot narrow that. Only a
+  // standard key may open it: a key that is narrowed to its own issues (own_issues), to a project or parent issue
+  // (task_bridge) or to one issue (skill_test) is refused, as is a key whose scope this build cannot read.
   const scope = readAgentApiKeyScope(key.scopeConfig);
-  if (!scope || scope.kind === "own_issues") {
+  if (!scope || scope.kind !== "standard") {
     return null;
   }
 

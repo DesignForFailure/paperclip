@@ -57,6 +57,26 @@ describe("ownIssuesKeyGuard", () => {
     }
   });
 
+  it("fails closed on case, slash and encoding variants of a path, which Express may match more loosely than the guard does", async () => {
+    const app = createApp(own);
+    for (const [method, path] of [
+      ["get", "/Issues/CON-1"],
+      ["get", "/ISSUES/CON-1/comments"],
+      ["get", "/Agents/Me"],
+      ["get", "//issues/CON-1"],
+      ["get", "/issues//comments"],
+      ["get", "/issues/CON-1//comments"],
+      ["get", "/issues/CON-1/comments/../../../companies/company-1/goals"],
+      ["post", "/issues/CON-1/comments/extra"],
+      ["delete", "/issues/CON-1"],
+      ["get", "/agents/me/../agent-2"],
+      ["get", "/agents/me%2Finbox-lite"],
+    ] as const) {
+      const res = await request(app)[method](path);
+      expect(res.status, `${method} ${path}`).toBe(403);
+    }
+  });
+
   it("leaves every other key alone", async () => {
     for (const scope of [undefined, { kind: "standard" }, { kind: "skill_test", issueId: "i" }]) {
       expect((await request(createApp(scope)).post("/companies/company-1/goals")).status).toBe(204);

@@ -976,6 +976,9 @@ importers:
       chokidar:
         specifier: ^5.0.0
         version: 5.0.0
+      content-disposition-v1:
+        specifier: npm:content-disposition@1.0.1
+        version: content-disposition@1.0.1
       detect-port:
         specifier: ^2.1.0
         version: 2.1.0

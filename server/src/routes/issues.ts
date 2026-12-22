@@ -16,6 +16,7 @@ import {
 } from "../services/run-identity.js";
 import { createHash, randomUUID } from "node:crypto";
 import { Router, type Request, type Response } from "express";
+import contentDispositionV1 from "content-disposition-v1";
 import multer from "multer";
 import { z } from "zod";
 import {
@@ -18800,8 +18801,11 @@ export function issueRoutes(
       contentType: responseContentType,
       originalFilename: attachment.originalFilename,
     });
-    // Express formats filenames with an encoded Unicode parameter when needed.
-    res.attachment(attachment.originalFilename ?? "attachment");
+    // Format the filename with an encoded Unicode parameter when needed. This uses
+    // content-disposition 1.x, the form Express 5.2 produced (`filename="notes.md"`).
+    // Express 5.3 moved to 2.x, which leaves token-safe filenames unquoted and so
+    // changes the header that clients and tests receive.
+    res.setHeader("Content-Disposition", contentDispositionV1(attachment.originalFilename ?? "attachment"));
     res.setHeader(
       "Content-Type",
       isMarkdownResponse

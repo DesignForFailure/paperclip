@@ -4,5 +4,5 @@
     "outDir": "dist",
     "rootDir": ".."
   },
-  "include": ["src", "../packages/shared/src", "../server/src/types/express.d.ts", "../packages/plugins/create-paperclip-plugin/src"]
+  "include": ["src", "../packages/shared/src", "../server/src/types/express.d.ts", "../server/src/types/content-disposition-v1.d.ts", "../packages/plugins/create-paperclip-plugin/src"]
 }

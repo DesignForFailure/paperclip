@@ -107,6 +107,7 @@ import {
   // Approval
   createApprovalSchema,
   resolveApprovalSchema,
+  upsertRuntimeFactSchema,
   requestApprovalRevisionSchema,
   resubmitApprovalSchema,
   addApprovalCommentSchema,
@@ -5090,6 +5091,80 @@ registry.registerPath({
     body: jsonBody(resolveApprovalSchema),
   },
   responses: { 200: r.ok(), 400: r.badRequest, 401: r.unauthorized },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/api/approvals/{id}/cancel",
+  tags: ["approvals"],
+  summary: "Cancel an open approval",
+  description:
+    "Board only. Withdraws an open approval without a board decision, for example when the " +
+    "question was settled in the runtime that raised it. Unlike reject it triggers no type " +
+    "side effect and wakes nobody. Idempotent: an already-resolved approval is returned unchanged.",
+  request: {
+    params: z.object({ id: z.string() }),
+    body: jsonBody(resolveApprovalSchema),
+  },
+  responses: { 200: r.ok(), 400: r.badRequest, 401: r.unauthorized, 403: r.forbidden, 404: r.notFound },
+});
+
+const runtimeFactParamsSchema = z.object({
+  companyId: z.string(),
+  kind: z.string().regex(/^[a-z][a-z0-9_]{0,63}$/),
+  key: z.string().min(1).max(512),
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/api/companies/{companyId}/runtime-facts",
+  tags: ["runtime-facts"],
+  summary: "List runtime facts of a company",
+  description:
+    "Company access is enough, so every agent of the company can read every fact " +
+    "(each is free-form JSON of up to 64 KiB). Do not store secrets in a fact. Keyset pagination: " +
+    "pass afterKind and afterKey together, the kind and key of the last row of the previous page.",
+  request: {
+    params: z.object({ companyId: z.string() }),
+    query: z.object({
+      kind: z.string().optional(),
+      limit: z.coerce.number().int().min(1).max(1000).optional(),
+      afterKind: z.string().optional(),
+      afterKey: z.string().optional(),
+    }),
+  },
+  responses: { 200: r.ok(), 400: r.badRequest, 401: r.unauthorized, 403: r.forbidden },
+});
+
+registry.registerPath({
+  method: "put",
+  path: "/api/companies/{companyId}/runtime-facts/{kind}/{key}",
+  tags: ["runtime-facts"],
+  summary: "Create or replace a runtime fact",
+  description:
+    "Board only. Responds 201 when the fact is created and 200 when it exists. Activity is logged " +
+    "only when the fact is created or changes.",
+  request: {
+    params: runtimeFactParamsSchema,
+    body: jsonBody(upsertRuntimeFactSchema),
+  },
+  responses: {
+    200: r.ok(),
+    201: r.ok(),
+    400: r.badRequest,
+    401: r.unauthorized,
+    403: r.forbidden,
+  },
+});
+
+registry.registerPath({
+  method: "delete",
+  path: "/api/companies/{companyId}/runtime-facts/{kind}/{key}",
+  tags: ["runtime-facts"],
+  summary: "Delete a runtime fact",
+  description: "Board only. Returns the removed fact.",
+  request: { params: runtimeFactParamsSchema },
+  responses: { 200: r.ok(), 400: r.badRequest, 401: r.unauthorized, 403: r.forbidden, 404: r.notFound },
 });
 
 registry.registerPath({

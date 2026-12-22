@@ -16,7 +16,7 @@ Paperclip itself is the work of its own authors and contributors. See [README.md
   ```
 - Requirements as the README states them: Node 24.11 or newer and pnpm 9.15 or newer (the repository pins pnpm 9.15.4).
 - Build order: `pnpm install --frozen-lockfile`, then `pnpm build`. Until the build has run, pnpm prints `Failed to create bin ... dist/...` warnings for workspace binaries; they are harmless at that stage.
-- Tests: `pnpm test:run`. The embedded-Postgres suites do not run as root, and one script test needs `jq`.
+- Tests: `pnpm test:run` runs its groups in order and stops at the first group that fails, so a failure in the first (general server) group hides the later ones. Run the groups separately (`pnpm test:run:general`, `pnpm test:run:serialized`) to see all of them. Some server suites fail in a container for environmental reasons (embedded Postgres refuses to run as root, workspace-runtime and timing-sensitive tests), and three script test files need `jq`.
 - The runner package builds a Rust binary, so `pnpm build` and `pnpm typecheck` also need a Rust toolchain (`cargo`).
 
 ## Security of this fork's changes
@@ -33,6 +33,8 @@ Advisories that the dependency scan lists but that do not reach this build as co
 - `better-auth`: the server configures email and password sign-in and an optional workspace handoff plugin only. OAuth, magic-link and OAuth-proxy advisories do not apply until one of those plugins is enabled. The rate-limit advisory does apply.
 - `proxy-addr`: the server trusts no proxy unless `TRUST_PROXY` is set. Re-check if `TRUST_PROXY` names IPv4-mapped IPv6 subnets.
 - `vite`, `storybook`, `esbuild`, `@vitest/mocker`, `launch-editor`: development servers and tests only. Do not bind `pnpm dev:ui` or Storybook to a non-loopback address.
+- `content-disposition`: `express` 5.3.0 uses `content-disposition` 2.x, which stops quoting token-safe filenames (`attachment; filename=notes.md` instead of `attachment; filename="notes.md"`) and broke the issue attachment routes' tests. The attachment route in `server/src/routes/issues.ts` therefore builds its header with `content-disposition` 1.0.1 (the version Express 5.2 used; installed under the name `content-disposition-v1`), so the header is unchanged from before. Switch back to Express's own `res.attachment` only together with a decision to accept the new header form.
+- Copies the dependency update did not reach: `express` 5.2.1 (with `body-parser` 2.2.2 and `qs` 6.15.0) stays in the lockfile through `@modelcontextprotocol/sdk` 1.30.0 and `express-rate-limit`; older `zod` copies (4.4.3, 4.1.11, 3.25.76) stay through the ACP packages, the Claude agent SDK and other SDKs; `undici`, `fast-uri`, `hono` and `busboy` are unchanged. Whether the MCP SDK's `express` is reachable in this server has not been traced. A scan still lists these.
 - `shell-quote`, `tar` in `packages/plugins/sandbox-providers/daytona`: that package has its own lockfile and is outside the workspace. Re-check if it is added to the workspace.
 
 ## Third-party notices

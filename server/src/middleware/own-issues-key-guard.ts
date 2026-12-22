@@ -7,7 +7,8 @@ import type { RequestHandler } from "express";
  *
  * "Every other route" means every route on the router the guard is mounted on, after it. Routes mounted before it
  * (the agent avatar router) or on the app itself (the llms.txt documents, the runtime connection intents, the auth,
- * email and chat webhook routes) are outside it; none of them returns company data to this key. Paths are matched
+ * email and chat webhook routes, and the MCP gateway protocol routes, which authenticate with gateway tokens, not agent
+ * keys) are outside it; none of them returns company data to this key. Paths are matched
  * case-sensitively on `req.path`, so a variant that Express would route anyway (another case, a double slash) is refused.
  */
 const ALLOWED: ReadonlyArray<readonly [string, RegExp]> = [
